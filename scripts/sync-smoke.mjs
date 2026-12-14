@@ -84,5 +84,6 @@ globalThis.fetch = async target => {
 };
 assert.equal(await checkRelease('0.4.0'), '0.10.0');
 assert.equal(await checkRelease('0.10.0'), null);
+assert.equal(await checkRelease('0.10.0-preview.1'), '0.10.0');
 assert.equal(await checkRelease('1.0.0'), null);
 console.log('GitHub release version comparison passed.');

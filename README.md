@@ -48,3 +48,5 @@ npm start
 Номер установленной версии виден рядом с названием приложения. Кнопка **↻** проверяет наличие новой стабильной версии. Если обновление доступно, она открывает [GitHub Releases](https://github.com/fazanis/ssh-Desk/releases/latest), откуда можно скачать установщик Windows или APK и установить его поверх текущей версии. Приложение также проверяет обновления при запуске.
 
 При публикации увеличьте версии в `package.json` и `android/app/build.gradle`, соберите обе платформы и прикрепите установщик и APK к выпуску с тегом вида `v0.4.0`. Для установки Android поверх предыдущей сборки используйте тот же сертификат подписи.
+
+Предварительная сборка 0.7.0 использует суффикс `-preview.1`. Для Windows выполните `npm run build` и `npx --no-install electron-builder --win --publish never --config.extraMetadata.version=0.7.0-preview.1`. Для Android выполните `gradle -p android :app:assembleDebug -PpreviewSuffix=-preview.1`. Публикуйте эти файлы как предварительный выпуск GitHub.
