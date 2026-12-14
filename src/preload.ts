@@ -5,6 +5,7 @@ const api: Api = {
   profiles: () => ipcRenderer.invoke('profiles'),
   serverFolders: () => ipcRenderer.invoke('server-folders'),
   addServerFolder: path => ipcRenderer.invoke('add-server-folder', path),
+  moveProfile: (id, group) => ipcRenderer.invoke('move-profile', id, group),
   save: (...args) => ipcRenderer.invoke('save', ...args),
   remove: id => ipcRenderer.invoke('remove', id),
   key: () => ipcRenderer.invoke('key'),

@@ -20,6 +20,15 @@ aside { background: var(--surface); padding: 15px 12px; min-width: 0; overflow: 
 .profiles-heading h2 { margin: 0; }
 .profiles-heading button { white-space: nowrap; }
 .nested-folder-add { margin: 0 0 4px; min-height: 23px; padding: 1px 5px; }
+.profile-handle { cursor: grab; padding-inline: 5px; touch-action: none; user-select: none; }
+.profile-dragging, .profile-dragging .profile-handle { cursor: grabbing; }
+.root-drop { position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 6px; margin-bottom: 5px; border: 1px dashed var(--edge); border-radius: 6px; }
+.profile-drop-target.root-drop, .server-group.profile-drop-target > summary {
+  outline: 1px solid var(--accent);
+  border-radius: 5px;
+  background: #254239;
+}
+.profile-drag-preview { position: fixed; z-index: 4; pointer-events: none; max-width: 180px; padding: 5px 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 6px; }
 #updates[data-available] { color: var(--accent); border-color: var(--accent); }
 .files { border-left: 1px solid var(--edge); }
 h2 { margin: 0 0 14px; font-size: 15px; }
@@ -37,7 +46,7 @@ input[type=checkbox] { width: auto; accent-color: var(--accent); }
 .tab { flex: 0 0 auto; }
 .tab.active button:first-child { color: var(--accent); border-color: #467a68; }
 .profile { margin-bottom: 7px; }
-.profile button:first-child, .file button:first-child { flex: 1; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile button:nth-child(2), .file button:first-child { flex: 1; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .server-group summary { padding: 5px 2px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); }
 .server-group-items { margin: 0 0 3px 6px; padding-left: 6px; border-left: 1px solid var(--edge); }
@@ -78,6 +87,7 @@ label select { display: block; width: 100%; margin-top: 4px; padding: 7px 8px; }
   html.android aside h2 { margin-bottom: 5px; }
   html.android .files { border-top: 1px solid var(--edge); }
   html.android .brand span { display: none; }
-  html.android .brand { white-space: nowrap; font-size: 15px; }
-  html.android .top-actions .primary { padding-inline: 5px; }
+  html.android .brand { white-space: nowrap; font-size: 13px; }
+  html.android .top-actions { gap: 4px; }
+  html.android .top-actions button { padding-inline: 5px; font-size: 12px; }
 }

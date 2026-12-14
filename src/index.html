@@ -11,7 +11,7 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand"><span aria-hidden="true">›_</span> SSH Desk</div>
+    <div class="brand"><span aria-hidden="true">›_</span> <strong id="appName">SSH Desk</strong></div>
     <div class="actions top-actions">
       <button id="updates" aria-label="Проверить обновления" title="Проверить обновления">↻</button>
       <button id="sync">Google Drive</button>
@@ -24,6 +24,7 @@
         <h2>Профили</h2>
         <button id="newServerFolder">＋ Папка</button>
       </div>
+      <div id="rootDrop" class="root-drop" data-profile-group="" hidden>В корень списка</div>
       <div id="profiles"></div>
     </aside>
     <section class="workspace" aria-label="SSH-сессии">

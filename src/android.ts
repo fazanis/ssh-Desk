@@ -34,6 +34,7 @@ if (native) {
     profiles: () => invoke('profiles'),
     serverFolders: () => invoke('server-folders'),
     addServerFolder: path => invoke('add-server-folder', path),
+    moveProfile: (id, group) => invoke('move-profile', id, group),
     save: (...args) => invoke('save', ...args),
     remove: id => invoke('remove', id),
     key: () => invoke('key'),

@@ -26,6 +26,7 @@ export interface Api {
   profiles(): Promise<Profile[]>;
   serverFolders(): Promise<string[]>;
   addServerFolder(path: string): Promise<void>;
+  moveProfile(id: string, group: string): Promise<void>;
   save(profile: Profile, secret: string, remember: boolean): Promise<Profile>;
   remove(id: string): Promise<void>;
   key(): Promise<string | undefined>;

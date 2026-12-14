@@ -83,6 +83,14 @@ handle('add-server-folder', (path: string) => {
     draft.folders = [...new Set([...(draft.folders ?? []), folder])];
   });
 });
+handle('move-profile', (id: string, path: string) => {
+  const group = normalizeGroup(string(path));
+  return update(draft => {
+    const profile = draft.profiles.find(item => item.id === id);
+    if (!profile) throw new Error('Профиль не найден');
+    profile.group = group;
+  });
+});
 handle('app-version', () => app.getVersion());
 handle('open-release', () => shell.openExternal('https://github.com/fazanis/ssh-Desk/releases/latest'));
 handle('save', async (input: Profile, secret: string, remember: boolean) => {
@@ -301,6 +309,7 @@ async function start() {
     }
   }
   window = new BrowserWindow({
+    title: 'SSH Desk ' + app.getVersion(),
     width: 1400, height: 900, minWidth: 850, minHeight: 575, backgroundColor: '#111820',
     webPreferences: { preload: join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true, nodeIntegration: false },
   });

@@ -4,6 +4,7 @@ import '@xterm/xterm/css/xterm.css';
 import './android';
 import { syncProfiles } from './drive-sync';
 import { checkRelease } from './updates';
+import { ProfileDrag } from './profile-drag';
 import { normalizeGroup, type Api, type Profile, type RemoteFile } from './shared';
 
 const api = (window as unknown as { sshDesk: Api }).sshDesk;
@@ -40,7 +41,11 @@ const tabs = new Map<string, Tab>();
 let driveToken: string | null = null;
 let syncing = false;
 let queuedSync = false;
+let movingProfile = false;
 const closedGroups = new Set<string>();
+const profileDrag = new ProfileDrag(get('profiles').parentElement!, get('rootDrop'), (profile, group) => {
+  void moveProfile(profile, group);
+});
 const observer = new ResizeObserver(() => active?.fit.fit());
 observer.observe(get('terminals').parentElement!);
 const terminalKeys: Record<string, string> = { esc: '\x1b', tab: '\t', interrupt: '\x03', up: '\x1b[A', down: '\x1b[B' };
@@ -131,6 +136,7 @@ function renderGroup(group: Group): HTMLElement[] {
     const path = child.path!;
     const branch = document.createElement('details');
     branch.className = 'server-group';
+    branch.dataset.profileGroup = path;
     branch.open = !closedGroups.has(path);
     branch.ontoggle = () => {
       if (branch.open) closedGroups.delete(path);
@@ -155,10 +161,39 @@ function renderGroup(group: Group): HTMLElement[] {
     const address = document.createElement('small');
     address.textContent = profile.user + '@' + profile.host;
     open.append(address);
-    row.append(open, button('⋯', () => edit(profile), 'Редактировать: ' + profile.name));
+    const handle = button('⠿', () => {
+      void ask('Переместить в папку (пусто — в корень)', 'text', profile.group ?? '').then(path => {
+        if (path !== undefined) return moveProfile(profile, path);
+      });
+    }, 'Переместить: ' + profile.name);
+    handle.className = 'profile-handle';
+    profileDrag.bind(handle, profile);
+    row.append(handle, open, button('⋯', () => edit(profile), 'Редактировать: ' + profile.name));
     return row;
   });
   return [...folders, ...servers];
+}
+
+async function moveProfile(profile: Profile, target: string) {
+  if (movingProfile || syncing) return;
+  movingProfile = true;
+  try {
+    const group = normalizeGroup(target);
+    if (group === (profile.group ?? '')) return;
+    await api.moveProfile(profile.id, group);
+    let prefix = '';
+    for (const part of group.split('/').filter(Boolean)) {
+      prefix = prefix ? prefix + '/' + part : part;
+      closedGroups.delete(prefix);
+    }
+    await refreshProfiles();
+    status('«' + profile.name + '» → ' + (group || 'Корень списка'));
+  } catch (error) {
+    status(errorText(error));
+  } finally {
+    movingProfile = false;
+  }
+  void synchronize(false);
 }
 
 async function addServerFolder(parent = '') {
@@ -426,7 +461,7 @@ form.onsubmit = event => {
 profileDialog.addEventListener('close', () => { field('secret').value = ''; });
 get('sync').onclick = () => { void synchronize(true); };
 async function synchronize(interactive: boolean) {
-  if (syncing || profileDialog.open) {
+  if (syncing || profileDialog.open || profileDrag.active || movingProfile) {
     queuedSync = true;
     return;
   }
@@ -484,9 +519,15 @@ renderFiles();
 void refreshProfiles().then(() => synchronize(false)).catch(error => status(errorText(error)));
 
 const updateButton = get<HTMLButtonElement>('updates');
+const appVersion = api.appVersion();
+void appVersion.then(version => {
+  const title = 'SSH Desk ' + version;
+  get('appName').textContent = title;
+  document.title = title;
+}).catch(() => {});
 async function updates(interactive: boolean) {
   try {
-    const release = await checkRelease(await api.appVersion());
+    const release = await checkRelease(await appVersion);
     updateButton.toggleAttribute('data-available', Boolean(release));
     if (!release) {
       if (interactive) status('Установлена актуальная версия');

@@ -30,7 +30,7 @@ async function main() {
   }
   const electron = {
     app: Object.assign(new EventEmitter(), {
-      requestSingleInstanceLock: () => true, whenReady: async () => {}, getPath: () => folder,
+      requestSingleInstanceLock: () => true, whenReady: async () => {}, getPath: () => folder, getVersion: () => '0.5.0',
     }),
     BrowserWindow,
     dialog: {
@@ -122,8 +122,14 @@ async function main() {
       user: 'demo', folder: '.', key: '',
     }, '', false);
     assert.deepEqual(invoke('profiles'), [profile]);
+    await invoke('add-server-folder', 'Работа/Продакшн');
+    await invoke('move-profile', profile.id, 'Работа/Продакшн');
+    assert.deepEqual(invoke('profiles'), [{ ...profile, group: 'Работа/Продакшн' }]);
     const saved = JSON.parse(await readFile(path.join(folder, 'profiles.json'), 'utf8'));
     assert.equal(saved.profiles[0].id, profile.id);
+    assert.equal(saved.profiles[0].group, 'Работа/Продакшн');
+    await invoke('move-profile', profile.id, '');
+    assert.equal(invoke('profiles')[0].group, '');
     const output = once(events, 'data');
     await invoke('connect', profile.id, id, 'test-only');
     assert.equal(Buffer.from((await output)[0].data).toString(), 'SSH Desk smoke test');

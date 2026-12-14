@@ -117,7 +117,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void invoke(int request, String method, String arguments) {
             if (arguments.length() > 2_000_000) return;
             ExecutorService executor = switch (method) {
-                case "profiles", "server-folders", "add-server-folder", "save", "remove", "input", "resize", "close" -> requests;
+                case "profiles", "server-folders", "add-server-folder", "move-profile", "save", "remove", "input", "resize", "close" -> requests;
                 default -> workers;
             };
             executor.execute(() -> {
@@ -152,6 +152,14 @@ public final class MainActivity extends Activity {
                 if (!exists && !getPreferences(MODE_PRIVATE).edit().putString("serverFolders", folders.put(path).toString()).commit()) {
                     throw new java.io.IOException("Не удалось сохранить папку");
                 }
+                yield JSONObject.NULL;
+            }
+            case "move-profile" -> {
+                var stored = profiles();
+                JSONObject profile = stored.get(args.getString(0));
+                if (profile == null) throw new IllegalStateException("Профиль не найден");
+                profile.put("group", groupPath(args.getString(1)));
+                writeProfiles(new JSONObject(stored));
                 yield JSONObject.NULL;
             }
             case "app-version" -> getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
