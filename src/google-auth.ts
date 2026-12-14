@@ -3,10 +3,10 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, dialog, safeStorage, shell, type BrowserWindow } from 'electron';
+import { app, safeStorage, shell } from 'electron';
 
 type Credentials = { client_id: string; client_secret: string };
-let credentials: Credentials | undefined;
+declare const __GOOGLE_DESKTOP_CLIENT__: Credentials | null;
 type Grant = Credentials & { refresh_token: string };
 const grantPath = () => join(app.getPath('userData'), 'google-drive.bin');
 
@@ -30,26 +30,19 @@ async function restoreGrant() {
   }
 }
 
-export async function desktopDriveToken(window: BrowserWindow, interactive: boolean): Promise<string | null> {
+export async function desktopDriveToken(interactive: boolean): Promise<string | null> {
+  const credentials = __GOOGLE_DESKTOP_CLIENT__;
   const grant = await restoreGrant();
-  if (grant) {
-    const result = await exchange({ ...grant, grant_type: 'refresh_token' });
+  if (grant && (!credentials || grant.client_id === credentials.client_id)) {
+    const result = await exchange({ client_id: grant.client_id,
+      client_secret: credentials?.client_secret ?? grant.client_secret,
+      refresh_token: grant.refresh_token, grant_type: 'refresh_token' });
     if (result?.access_token) return result.access_token;
     await rm(grantPath(), { force: true });
-    credentials = grant;
   }
   if (!interactive) return null;
   if (!credentials) {
-    const config = await dialog.showOpenDialog(window, {
-      title: 'Выберите JSON OAuth-клиента Google Cloud (Desktop app)',
-      properties: ['openFile'], filters: [{ name: 'JSON', extensions: ['json'] }],
-    });
-    if (config.canceled) return null;
-    const { installed } = JSON.parse(await readFile(config.filePaths[0], 'utf8')) as { installed?: Credentials };
-    if (!installed?.client_id?.endsWith('.apps.googleusercontent.com') || typeof installed.client_secret !== 'string') {
-      throw new Error('Требуется JSON OAuth-клиента типа Desktop app');
-    }
-    credentials = installed;
+    throw new Error('В этой сборке ещё не настроен вход через Google.');
   }
   const { client_id, client_secret } = credentials;
   const state = randomBytes(32).toString('base64url');
@@ -73,7 +66,13 @@ export async function desktopDriveToken(window: BrowserWindow, interactive: bool
     const code = await new Promise<string>((resolve, reject) => {
       timer = setTimeout(() => reject(new Error('Вход в Google не завершён')), 180000);
       server.on('request', (request, response) => {
-        const url = new URL(request.url || '/', redirect_uri);
+        let url: URL;
+        try {
+          url = new URL(request.url || '/', redirect_uri);
+        } catch {
+          response.writeHead(400).end();
+          return;
+        }
         if (request.method !== 'GET' || url.pathname !== '/oauth' || url.searchParams.get('state') !== state) {
           response.writeHead(404).end();
           return;

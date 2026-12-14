@@ -7,7 +7,6 @@ import { basename, join, posix } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { normalizeGroup, type Profile, type SessionEvent } from './shared';
 import { desktopDriveToken } from './google-auth';
-import { webDavAccount, webDavConnect, webDavDisconnect, webDavRequest } from './webdav';
 
 type Stored = Omit<Profile, 'hasSecret'> & { encrypted?: string };
 type Session = { client: Client; shell?: ClientChannel; sftp?: Promise<SFTPWrapper> };
@@ -125,11 +124,7 @@ handle('remove', (id: string) => update(draft => {
   draft.profiles = draft.profiles.filter(profile => profile.id !== id);
 }));
 handle('key', async () => (await dialog.showOpenDialog(window, { properties: ['openFile'] })).filePaths[0]);
-handle('drive-token', (interactive: boolean) => desktopDriveToken(window, interactive === true));
-handle('webdav-account', webDavAccount);
-handle('webdav-connect', webDavConnect);
-handle('webdav-disconnect', webDavDisconnect);
-handle('webdav-request', webDavRequest);
+handle('drive-token', (interactive: boolean) => desktopDriveToken(interactive === true));
 
 handle('connect', async (profileId: string, id: string, secret: string) => {
   string(id, 80);

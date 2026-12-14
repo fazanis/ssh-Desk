@@ -12,8 +12,6 @@ async function main() {
   const uploadPath = path.join(folder, 'upload.txt');
   const downloadPath = path.join(folder, 'download.txt');
   const data = Buffer.from('file contents');
-  const davFiles = new Map();
-  let davFolder = false;
   const handlers = new Map();
   const events = new EventEmitter();
   const frame = {};
@@ -41,11 +39,6 @@ async function main() {
       showSaveDialog: async () => ({ filePath: downloadPath }),
     },
     ipcMain: { handle: (name, action) => handlers.set(name, action), on() {} },
-    safeStorage: {
-      isAsyncEncryptionAvailable: async () => true,
-      encryptStringAsync: async value => Buffer.from(value),
-      decryptStringAsync: async bytes => ({ result: bytes.toString() }),
-    },
   };
   const load = Module._load;
   try {
@@ -120,29 +113,6 @@ async function main() {
   });
   const id = randomUUID();
   const invoke = (name, ...args) => handlers.get(name)({ sender: webContents, senderFrame: frame }, ...args);
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (target, options) => {
-    assert.equal(target.origin, 'https://dav.example');
-    assert.equal(options.redirect, 'error');
-    assert.ok(target.pathname.startsWith('/files/ssh-desk-sync-v1/'));
-    if (options.headers.Authorization !== 'Basic ' + Buffer.from('demo:dav-test').toString('base64')) {
-      return new Response(null, { status: 401 });
-    }
-    if (options.method === 'MKCOL') {
-      davFolder = true;
-      return new Response(null, { status: 201 });
-    }
-    if (options.method === 'PROPFIND') {
-      assert.equal(options.headers.Depth, '1');
-      return davFolder ? new Response('<d:multistatus xmlns:d="DAV:"/>', { status: 207 }) : new Response(null, { status: 404 });
-    }
-    if (options.method === 'PUT') {
-      assert.equal(options.headers['If-None-Match'], '*');
-      davFiles.set(target.pathname, options.body);
-      return new Response(null, { status: 201 });
-    }
-    return new Response(davFiles.get(target.pathname));
-  };
   try {
     const listening = once(server, 'listening');
     server.listen(0, '127.0.0.1');
@@ -172,23 +142,10 @@ async function main() {
     await invoke('download', id, '/home/demo/example.txt');
     assert.deepEqual(await readFile(downloadPath), data);
     console.log('SSH shell, SFTP listing and transfers, and profile persistence passed.');
-    const account = { url: 'https://dav.example/files/', username: 'demo' };
-    await assert.rejects(invoke('webdav-connect', account, 'wrong'), /401/);
-    await assert.rejects(invoke('webdav-connect', { ...account, url: 'http://dav.example/' }, 'dav-test'), /HTTPS/);
-    assert.deepEqual(await invoke('webdav-connect', account, 'dav-test'), account);
-    assert.deepEqual(await invoke('webdav-account'), account);
-    const file = 'profiles-' + randomUUID() + '.json';
-    await invoke('webdav-request', { kind: 'write', file, content: '[]' });
-    assert.equal(await invoke('webdav-request', { kind: 'read', file }), '[]');
-    await assert.rejects(invoke('webdav-request', { kind: 'read', file: '../other' }), /Недопустимый/);
-    await invoke('webdav-disconnect');
-    assert.equal(await invoke('webdav-account'), null);
-    console.log('WebDAV HTTPS only, authentication, collection creation, transfer and disconnect passed.');
   } finally {
-    globalThis.fetch = originalFetch;
     invoke('close', id);
     server.close();
-    for (const filename of ['profiles.json', 'profiles.json.tmp', 'webdav.bin', 'webdav.bin.tmp', 'upload.txt', 'download.txt']) {
+    for (const filename of ['profiles.json', 'profiles.json.tmp', 'upload.txt', 'download.txt']) {
       await rm(path.join(folder, filename), { force: true });
     }
     await rmdir(folder);

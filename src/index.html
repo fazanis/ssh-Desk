@@ -14,7 +14,7 @@
     <div class="brand"><span aria-hidden="true">›_</span> <strong id="appName">SSH Desk</strong></div>
     <div class="actions top-actions">
       <button id="updates" aria-label="Проверить обновления" title="Проверить обновления">↻</button>
-      <button id="sync" aria-label="Синхронизация">Синхронизация</button>
+      <button id="sync">Войти через Google</button>
       <button id="new" class="primary">＋ Новый профиль</button>
     </div>
   </header>
@@ -79,25 +79,6 @@
         <button type="button" id="deleteProfile" class="danger">Удалить</button>
         <button type="button" id="cancelProfile">Отмена</button>
         <button type="submit" class="primary">Сохранить</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="syncDialog">
-    <form id="syncForm">
-      <h2>Синхронизация профилей</h2>
-      <label>HTTPS-адрес WebDAV<input name="url" type="url" required maxlength="2048" placeholder="https://cloud.example.com/remote.php/dav/files/user/"></label>
-      <label>Логин WebDAV<input name="username" required maxlength="255" autocomplete="username"></label>
-      <label>Пароль WebDAV<input name="password" type="password" required maxlength="4096" autocomplete="off"></label>
-      <p id="syncState" class="muted"></p>
-      <p id="syncError" class="error" role="alert"></p>
-      <div class="dialog-actions">
-        <button type="button" id="syncNow">Синхронизировать</button>
-        <button type="submit" class="primary">Подключить WebDAV</button>
-      </div>
-      <div class="dialog-actions">
-        <button type="button" id="syncDisconnect">Отключить WebDAV</button>
-        <button type="button" id="syncGoogle">Google Drive</button>
-        <button type="button" id="syncClose">Закрыть</button>
       </div>
     </form>
   </dialog>

@@ -2,7 +2,7 @@
 
 Обновляйте карту при существенном изменении структуры проекта.
 
-SSH Desk — клиент Windows и Android с SSH-терминалом, файловой панелью SFTP и синхронизацией профилей через WebDAV или Google Drive.
+SSH Desk — клиент Windows и Android с SSH-терминалом, файловой панелью SFTP и синхронизацией профилей через Google Drive.
 
 | Путь | Назначение |
 |---|---|
@@ -10,7 +10,6 @@ SSH Desk — клиент Windows и Android с SSH-терминалом, фай
 | `src/preload.ts` | API между процессами Electron |
 | `src/renderer.ts` | Вкладки, терминал и файловая панель |
 | `src/drive-sync.ts` | Слияние профилей и папок, клиент Google Drive |
-| `src/webdav-sync.ts` | Хранилище синхронизации WebDAV |
 | `android/app/` | Android-клиент, локальный интерфейс WebView и нативный SSH |
 | `README.md` | Запуск, сборка и подключение |
 | `.ai-factory/DESCRIPTION.md` | Функции первой версии и критерии приёмки |

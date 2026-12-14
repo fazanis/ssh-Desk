@@ -48,10 +48,6 @@ if (native) {
     mkdir: (...args) => invoke('mkdir', ...args),
     rename: (...args) => invoke('rename', ...args),
     driveToken: interactive => invoke('drive-token', interactive),
-    webDavAccount: () => invoke('webdav-account'),
-    webDavConnect: (...args) => invoke('webdav-connect', ...args),
-    webDavDisconnect: () => invoke('webdav-disconnect'),
-    webDavRequest: request => invoke('webdav-request', request),
     appVersion: () => invoke('app-version'),
     openRelease: () => invoke('open-release'),
     events: callback => {

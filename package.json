@@ -1,6 +1,6 @@
 {
   "name": "ssh-desk",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "repository": "https://github.com/fazanis/ssh-Desk.git",
   "description": "Windows SSH terminal and SFTP client",
@@ -8,9 +8,9 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "tsc --noEmit",
-    "test": "npm run build && node scripts/smoke.cjs && node scripts/sync-smoke.mjs",
+    "test": "npm run build && node scripts/smoke.cjs && node scripts/sync-smoke.mjs && node scripts/google-auth-smoke.mjs",
     "start": "npm run build && electron .",
-    "package": "npm run build && electron-builder --win --publish never"
+    "package": "npm run build -- --require-google && electron-builder --win --publish never"
   },
   "dependencies": {
     "ssh2": "^1.17.0"

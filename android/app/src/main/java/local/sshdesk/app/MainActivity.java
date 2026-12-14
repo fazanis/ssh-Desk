@@ -16,6 +16,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 import com.google.android.gms.common.api.Scope;
 import com.jcraft.jsch.ChannelShell;
 import com.jcraft.jsch.ChannelSftp;
@@ -45,13 +47,11 @@ public final class MainActivity extends Activity {
     private final ExecutorService requests = Executors.newSingleThreadExecutor();
     private final ConcurrentHashMap<String, Connection> connections = new ConcurrentHashMap<>();
     private WebView web;
-    private WebDav webDav;
     private CompletableFuture<Uri> picker;
     private CompletableFuture<String> googleAuthorization;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        webDav = new WebDav(getPreferences(MODE_PRIVATE));
         web = new WebView(this);
         web.setBackgroundColor(0xff10161d);
         FrameLayout root = new FrameLayout(this);
@@ -188,13 +188,6 @@ public final class MainActivity extends Activity {
                 String token = driveToken(args.optBoolean(0));
                 yield token == null ? JSONObject.NULL : token;
             }
-            case "webdav-account" -> webDav.account();
-            case "webdav-connect" -> webDav.connect(args.getJSONObject(0), args.getString(1));
-            case "webdav-disconnect" -> {
-                webDav.disconnect();
-                yield JSONObject.NULL;
-            }
-            case "webdav-request" -> webDav.request(args.getJSONObject(0));
             case "connect" -> {
                 connect(args.getString(0), args.getString(1), args.getString(2));
                 yield JSONObject.NULL;
@@ -465,7 +458,13 @@ public final class MainActivity extends Activity {
                         finishGoogleAuthorization(null, error);
                     }
                 })
-                .addOnFailureListener(this, error -> finishGoogleAuthorization(null, error));
+                .addOnFailureListener(this, error -> {
+                    if (error instanceof ApiException api && api.getStatusCode() == CommonStatusCodes.DEVELOPER_ERROR) {
+                        finishGoogleAuthorization(null, new IllegalStateException("В этой сборке Android ещё не настроен вход через Google."));
+                    } else {
+                        finishGoogleAuthorization(null, error);
+                    }
+                });
         });
         return answer.get(180, TimeUnit.SECONDS);
     }
