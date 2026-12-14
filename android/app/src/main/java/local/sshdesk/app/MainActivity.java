@@ -45,11 +45,13 @@ public final class MainActivity extends Activity {
     private final ExecutorService requests = Executors.newSingleThreadExecutor();
     private final ConcurrentHashMap<String, Connection> connections = new ConcurrentHashMap<>();
     private WebView web;
+    private WebDav webDav;
     private CompletableFuture<Uri> picker;
     private CompletableFuture<String> googleAuthorization;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        webDav = new WebDav(getPreferences(MODE_PRIVATE));
         web = new WebView(this);
         web.setBackgroundColor(0xff10161d);
         FrameLayout root = new FrameLayout(this);
@@ -186,6 +188,13 @@ public final class MainActivity extends Activity {
                 String token = driveToken(args.optBoolean(0));
                 yield token == null ? JSONObject.NULL : token;
             }
+            case "webdav-account" -> webDav.account();
+            case "webdav-connect" -> webDav.connect(args.getJSONObject(0), args.getString(1));
+            case "webdav-disconnect" -> {
+                webDav.disconnect();
+                yield JSONObject.NULL;
+            }
+            case "webdav-request" -> webDav.request(args.getJSONObject(0));
             case "connect" -> {
                 connect(args.getString(0), args.getString(1), args.getString(2));
                 yield JSONObject.NULL;

@@ -20,6 +20,10 @@ const api: Api = {
   rename: (...args) => ipcRenderer.invoke('rename', ...args),
   events: callback => ipcRenderer.on('session-event', (_event, data: SessionEvent) => callback(data)),
   driveToken: interactive => ipcRenderer.invoke('drive-token', interactive),
+  webDavAccount: () => ipcRenderer.invoke('webdav-account'),
+  webDavConnect: (...args) => ipcRenderer.invoke('webdav-connect', ...args),
+  webDavDisconnect: () => ipcRenderer.invoke('webdav-disconnect'),
+  webDavRequest: request => ipcRenderer.invoke('webdav-request', request),
   appVersion: () => ipcRenderer.invoke('app-version'),
   openRelease: () => ipcRenderer.invoke('open-release'),
 };

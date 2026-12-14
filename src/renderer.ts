@@ -3,15 +3,19 @@ import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import './android';
 import { syncProfiles } from './drive-sync';
+import { syncWebDav } from './webdav-sync';
 import { checkRelease } from './updates';
 import { ProfileDrag } from './profile-drag';
-import { normalizeGroup, type Api, type Profile, type RemoteFile } from './shared';
+import { normalizeGroup, type Api, type Profile, type RemoteFile, type WebDavAccount } from './shared';
 
 const api = (window as unknown as { sshDesk: Api }).sshDesk;
 const get = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const form = get<HTMLFormElement>('profileForm');
 const profileDialog = get<HTMLDialogElement>('profileDialog');
 const promptDialog = get<HTMLDialogElement>('promptDialog');
+const syncDialog = get<HTMLDialogElement>('syncDialog');
+const syncForm = get<HTMLFormElement>('syncForm');
+const syncField = (name: string) => syncForm.elements.namedItem(name) as HTMLInputElement;
 const promptValue = get<HTMLInputElement>('promptValue');
 const folderInput = get<HTMLInputElement>('folder');
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -39,6 +43,10 @@ let editing: Profile | undefined;
 let active: Tab | undefined;
 const tabs = new Map<string, Tab>();
 let driveToken: string | null = null;
+let davAccount: WebDavAccount | null = null;
+let connectingDav = false;
+const syncPreference = 'ssh-desk.sync-provider';
+let provider = localStorage.getItem(syncPreference) === 'webdav' ? 'webdav' : 'google';
 let syncing = false;
 let queuedSync = false;
 let movingProfile = false;
@@ -459,9 +467,63 @@ form.onsubmit = event => {
     .finally(() => { submit.disabled = false; });
 };
 profileDialog.addEventListener('close', () => { field('secret').value = ''; });
-get('sync').onclick = () => { void synchronize(true); };
-async function synchronize(interactive: boolean) {
-  if (syncing || profileDialog.open || profileDrag.active || movingProfile) {
+function chooseSyncProvider(value: 'webdav' | 'google') {
+  provider = value;
+  localStorage.setItem(syncPreference, value);
+}
+
+get('sync').onclick = () => {
+  syncForm.reset();
+  syncField('url').value = davAccount?.url ?? '';
+  syncField('username').value = davAccount?.username ?? '';
+  get('syncNow').hidden = !davAccount;
+  get('syncDisconnect').hidden = !davAccount;
+  get('syncError').textContent = '';
+  get('syncState').textContent = provider === 'webdav' && davAccount ? 'Подключён WebDAV' :
+    'Для WebDAV используйте пароль приложения от вашего облака.';
+  syncDialog.showModal();
+};
+get('syncClose').onclick = () => syncDialog.close();
+syncDialog.addEventListener('close', () => { syncField('password').value = ''; });
+syncDialog.addEventListener('cancel', event => { if (connectingDav) event.preventDefault(); });
+get('syncGoogle').onclick = () => {
+  syncDialog.close();
+  void synchronize(true, 'google');
+};
+get('syncNow').onclick = () => {
+  chooseSyncProvider('webdav');
+  syncDialog.close();
+  void synchronize(true);
+};
+get('syncDisconnect').onclick = () => {
+  void api.webDavDisconnect().then(() => {
+    davAccount = null;
+    get('syncNow').hidden = true;
+    get('syncDisconnect').hidden = true;
+    get('syncState').textContent = 'WebDAV отключён на этом устройстве.';
+  }).catch(error => { get('syncError').textContent = errorText(error); });
+};
+syncForm.onsubmit = event => {
+  event.preventDefault();
+  if (connectingDav) return;
+  connectingDav = true;
+  const controls = syncForm.querySelectorAll<HTMLButtonElement>('button');
+  controls.forEach(button => { button.disabled = true; });
+  get('syncError').textContent = '';
+  void api.webDavConnect({ url: syncField('url').value, username: syncField('username').value },
+    syncField('password').value).then(account => {
+    davAccount = account;
+    chooseSyncProvider('webdav');
+    syncDialog.close();
+    return synchronize(true);
+  }).catch(error => { get('syncError').textContent = errorText(error); })
+    .finally(() => {
+      connectingDav = false;
+      controls.forEach(button => { button.disabled = false; });
+    });
+};
+async function synchronize(interactive: boolean, selectedProvider = provider) {
+  if (syncing || profileDialog.open || syncDialog.open || profileDrag.active || movingProfile) {
     queuedSync = true;
     return;
   }
@@ -471,14 +533,21 @@ async function synchronize(interactive: boolean) {
   get<HTMLButtonElement>('newServerFolder').disabled = true;
   get('profiles').inert = true;
   try {
-    if (!driveToken) driveToken = await api.driveToken(interactive);
-    if (!driveToken) return;
-    const count = await syncProfiles(api, driveToken);
+    let count: number;
+    if (selectedProvider === 'webdav') {
+      if (!davAccount) return;
+      count = await syncWebDav(api, davAccount);
+    } else {
+      if (!driveToken) driveToken = await api.driveToken(interactive);
+      if (!driveToken) return;
+      if (interactive) chooseSyncProvider('google');
+      count = await syncProfiles(api, driveToken);
+    }
     await refreshProfiles();
-    if (interactive) status('Google Drive · профилей: ' + count);
+    if (interactive) status((selectedProvider === 'webdav' ? 'WebDAV' : 'Google Drive') + ' · профилей: ' + count);
   } catch (error) {
-    if (/\(401\)/.test(errorText(error))) driveToken = null;
-    if (interactive || driveToken) status(errorText(error));
+    if (selectedProvider === 'google' && /\(401\)/.test(errorText(error))) driveToken = null;
+    if (interactive || (selectedProvider === 'webdav' ? davAccount : driveToken)) status(errorText(error));
   } finally {
     get<HTMLButtonElement>('sync').disabled = false;
     get<HTMLButtonElement>('new').disabled = false;
@@ -516,7 +585,15 @@ get('mkdir').onclick = () => {
 };
 
 renderFiles();
-void refreshProfiles().then(() => synchronize(false)).catch(error => status(errorText(error)));
+void refreshProfiles().then(async () => {
+  try {
+    davAccount = await api.webDavAccount();
+    if (davAccount && localStorage.getItem(syncPreference) === null) chooseSyncProvider('webdav');
+  } catch (error) {
+    status(errorText(error));
+  }
+  return synchronize(false);
+}).catch(error => status(errorText(error)));
 
 const updateButton = get<HTMLButtonElement>('updates');
 const appVersion = api.appVersion();

@@ -22,6 +22,16 @@ export type SessionEvent =
   | { kind: 'closed'; id: string; message: string }
   | { kind: 'progress'; id: string; name: string; bytes: number };
 
+export interface WebDavAccount {
+  url: string;
+  username: string;
+}
+
+export type WebDavRequest =
+  | { kind: 'list' }
+  | { kind: 'read'; file: string }
+  | { kind: 'write'; file: string; content: string };
+
 export interface Api {
   profiles(): Promise<Profile[]>;
   serverFolders(): Promise<string[]>;
@@ -41,6 +51,10 @@ export interface Api {
   rename(id: string, from: string, to: string): Promise<void>;
   events(callback: (event: SessionEvent) => void): void;
   driveToken(interactive: boolean): Promise<string | null>;
+  webDavAccount(): Promise<WebDavAccount | null>;
+  webDavConnect(account: WebDavAccount, password: string): Promise<WebDavAccount>;
+  webDavDisconnect(): Promise<void>;
+  webDavRequest(request: WebDavRequest): Promise<string>;
   appVersion(): Promise<string>;
   openRelease(): Promise<void>;
 }
