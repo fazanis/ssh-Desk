@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application' version '9.2.1'
+}
+
+android {
+    namespace 'local.sshdesk.app'
+    compileSdk 37
+
+    defaultConfig {
+        applicationId 'local.sshdesk.app'
+        minSdk 29
+        targetSdk 36
+        versionCode 4
+        versionName '0.4.0'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+def desktop = rootProject.projectDir.parentFile
+def webBuild = tasks.register('buildWebAssets', Exec) {
+    workingDir desktop
+    commandLine org.gradle.internal.os.OperatingSystem.current().isWindows()
+        ? ['cmd', '/c', 'npm', 'run', 'build']
+        : ['npm', 'run', 'build']
+    inputs.files(fileTree(new File(desktop, 'src')), new File(desktop, 'build.mjs'), new File(desktop, 'package-lock.json'))
+    outputs.dir(new File(desktop, 'dist'))
+}
+def webAssets = tasks.register('copyWebAssets', Sync) {
+    dependsOn webBuild
+    from(new File(desktop, 'dist')) {
+        include 'renderer.js', 'renderer.css', 'index.html', 'style.css'
+    }
+    into layout.buildDirectory.dir('generated/webAssets')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/webAssets').get().asFile)
+tasks.named('preBuild').configure { dependsOn webAssets }
+
+dependencies {
+    implementation 'com.github.mwiede:jsch:2.28.9'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.83'
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
+}

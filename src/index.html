@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://www.googleapis.com https://api.github.com; object-src 'none'; base-uri 'none'; frame-src 'none'">
+  <title>SSH Desk</title>
+  <link rel="stylesheet" href="renderer.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="renderer.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span aria-hidden="true">›_</span> SSH Desk</div>
+    <div class="actions top-actions">
+      <button id="updates" aria-label="Проверить обновления" title="Проверить обновления">↻</button>
+      <button id="sync">Google Drive</button>
+      <button id="new" class="primary">＋ Новый профиль</button>
+    </div>
+  </header>
+  <main>
+    <aside class="profiles">
+      <div class="profiles-heading">
+        <h2>Профили</h2>
+        <button id="newServerFolder">＋ Папка</button>
+      </div>
+      <div id="profiles"></div>
+    </aside>
+    <section class="workspace" aria-label="SSH-сессии">
+      <div id="tabs" class="tabs"></div>
+      <div class="panel terminal-panel">
+        <div id="empty"><strong>Откройте SSH-сессию</strong><p>Выберите сохранённый профиль или создайте новый.</p></div>
+        <div id="terminals"></div>
+      </div>
+      <div id="terminalKeys" class="terminal-keys" aria-label="Клавиши терминала">
+        <button data-key="esc">Esc</button>
+        <button data-key="tab">Tab</button>
+        <button data-key="interrupt">Ctrl+C</button>
+        <button data-key="up" aria-label="Стрелка вверх">↑</button>
+        <button data-key="down" aria-label="Стрелка вниз">↓</button>
+      </div>
+    </section>
+    <aside class="files">
+      <h2>Удалённые файлы <small>SFTP</small></h2>
+      <form id="navigation" class="path">
+        <button id="up" type="button" aria-label="На уровень выше">↑</button>
+        <input id="folder" aria-label="Путь на сервере" placeholder="/путь">
+        <button type="submit" aria-label="Открыть папку">→</button>
+      </form>
+      <div class="actions">
+        <button id="upload">Загрузить</button>
+        <button id="mkdir">Новая папка</button>
+      </div>
+      <p id="fileStatus" role="status"></p>
+      <ul id="files" aria-label="Файлы текущей папки"></ul>
+    </aside>
+  </main>
+  <footer id="status" role="status">Готово</footer>
+  <dialog id="profileDialog">
+    <form id="profileForm">
+      <h2 id="profileTitle">Новый профиль</h2>
+      <label>Название<input name="name" maxlength="120"></label>
+      <div class="split">
+        <label>Сервер<input name="host" required maxlength="253" placeholder="server.example"></label>
+        <label>Порт<input name="port" required type="number" min="1" max="65535" value="22"></label>
+      </div>
+      <label>Имя пользователя<input name="user" required maxlength="128"></label>
+      <label>Папка в списке серверов<input name="group" list="groups" maxlength="240" placeholder="Работа/Продакшн"></label>
+      <datalist id="groups"></datalist>
+      <label>Начальная папка на сервере<input name="folder" placeholder="Домашняя папка"></label>
+      <label>Способ входа<select name="auth"><option value="password">Пароль</option><option value="key">Приватный ключ</option></select></label>
+      <label>Приватный ключ <span class="muted">(локальный файл)</span></label>
+      <div class="path"><input name="key" aria-label="Путь к приватному ключу"><button type="button" id="chooseKey">Выбрать</button></div>
+      <label>Пароль или фраза-пароль<input name="secret" type="password" maxlength="16384" autocomplete="off"></label>
+      <label class="check"><input name="remember" type="checkbox"> Сохранить пароль на этом устройстве</label>
+      <p id="profileError" class="error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="deleteProfile" class="danger">Удалить</button>
+        <button type="button" id="cancelProfile">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="promptDialog">
+    <form method="dialog">
+      <h2 id="promptTitle"></h2>
+      <label id="promptLabel"><input id="promptValue" aria-label="Значение" autocomplete="off"></label>
+      <label id="rememberLoginLabel" class="check" hidden><input id="rememberLogin" type="checkbox"> Запомнить на этом устройстве</label>
+      <div class="dialog-actions">
+        <button value="cancel" formnovalidate>Отмена</button>
+        <button class="primary" value="accept">Продолжить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

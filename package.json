@@ -1,0 +1,36 @@
+{
+  "name": "ssh-desk",
+  "version": "0.4.0",
+  "private": true,
+  "repository": "https://github.com/fazanis/ssh-Desk.git",
+  "description": "Windows SSH terminal and SFTP client",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "npm run build && node scripts/smoke.cjs && node scripts/sync-smoke.mjs",
+    "start": "npm run build && electron .",
+    "package": "npm run build && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "ssh2": "^1.17.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/ssh2": "^1.15.5",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "electron": "^42.0.0",
+    "electron-builder": "^26.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0"
+  },
+  "build": {
+    "appId": "local.sshdesk.app",
+    "productName": "SSH Desk",
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "files": ["dist/*.js", "dist/*.css", "dist/index.html", "package.json"],
+    "win": { "target": "nsis" }
+  }
+}
